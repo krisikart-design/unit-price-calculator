@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unit Price Calculator – which pack is cheaper per kg, litre or piece?</title>
+<meta name="description" content="Compare grocery packs by price per kg, per litre or per piece. Enter up to 5 packs and see the best value and how much you save.">
+<style>
+:root{--b:#B5451B;--a:#F5B83D;--soft:#fff4e2;--ink:#1f2333;--mu:#5f6368;--ln:#e3e5ea;--bg:#f7f7fa}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+.c{max-width:900px;margin:0 auto;padding:22px 16px 40px}h1{font-size:1.65rem;line-height:1.25;margin:.2em 0 .25em;color:var(--b)}
+.lead{color:var(--mu);margin:0 0 16px}.card{background:#fff;border:1px solid var(--ln);border-radius:14px;padding:18px;margin:0 0 14px}
+label{display:block;font-weight:600;font-size:.92rem;margin:0 0 6px}.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
+input,select,textarea{width:100%;padding:10px 12px;font:inherit;border:1px solid #cfd4dc;border-radius:9px;background:#fff}textarea{min-height:120px}
+input:focus,select:focus,textarea:focus,button:focus{outline:2px solid var(--b);outline-offset:1px}
+button{font:inherit;font-weight:700;border:0;border-radius:9px;padding:10px 16px;cursor:pointer;background:var(--b);color:#fff}button.ghost{background:var(--soft);color:var(--b)}
+.big{font-size:2.1rem;font-weight:800;color:var(--b);line-height:1.15}.note{font-size:.88rem;color:var(--mu)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:10px}.stat{background:var(--soft);border-radius:10px;padding:10px 12px}.stat b{display:block;font-size:1.2rem}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.92rem}th,td{padding:7px 8px;border:1px solid var(--ln);text-align:left}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.best td{background:#e9f7ee;font-weight:700}
+a{color:var(--b)}.btn{display:inline-block;background:var(--b);color:#fff;text-decoration:none;font-weight:700;padding:10px 16px;border-radius:9px}.btn.alt{background:var(--a);color:#2a1a00}
+.foot{font-size:.88rem;color:var(--mu);text-align:center;margin-top:18px}.hide{display:none}
+@media print{.noprint{display:none!important}body{background:#fff}.card{border:0;padding:0}.c{max-width:none;padding:0}}
+
+</style>
+</head>
+<body>
+<div class="c">
+<h1>⚖️ Unit Price Calculator</h1>
+<p class="lead">Is the 1 kg pack cheaper than two 500 g packs? Enter up to 5 packs and see the price per kg, litre or piece – and the best value.</p>
+<div class="card"><div class="wrap"><table><thead><tr><th>Pack</th><th>Price (₹)</th><th>Quantity</th><th>Unit</th></tr></thead><tbody id="in"></tbody></table></div></div>
+<div class="card" aria-live="polite"><div class="big" id="best">–</div><div class="note" id="bn"></div><div class="wrap"><table style="margin-top:10px"><thead><tr><th>Pack</th><th class="n">Price per unit</th><th class="n">vs best</th></tr></thead><tbody id="out"></tbody></table></div>
+<p class="note">Compare packs only with the same unit type (weight with weight, volume with volume). A bigger pack is only a saving if you use it before it goes stale.</p></div>
+<div class="card noprint"><b>From Fortkart</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><a class="btn" href="https://fortkart.in/product-category/pickles/">Homemade-style pickles</a> <a class="btn alt" href="https://fortkart.in/shop/">Fortkart shop</a> </div></div>
+<p class="foot">Free open-source tool by <a href="https://fortkart.in/">Fortkart</a>. <a class="noprint" href="https://github.com/krisikart-design/unit-price-calculator">Code on GitHub</a></p>
+</div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},P=[[120,500,"g"],[210,1,"kg"],[399,2,"kg"],["","","g"],["","","g"]],U={g:[1000,"kg","weight"],kg:[1,"kg","weight"],ml:[1000,"L","volume"],l:[1,"L","volume"],pc:[1,"piece","count"]};
+var h="";P.forEach(function(p,i){h+="<tr><td>"+(i+1)+"</td><td><input data-i="+i+" data-f=0 type=number min=0 step=any value='"+p[0]+"'></td><td><input data-i="+i+" data-f=1 type=number min=0 step=any value='"+p[1]+"'></td><td><select data-i="+i+" data-f=2><option value=g>g</option><option value=kg>kg</option><option value=ml>ml</option><option value=l>L</option><option value=pc>pieces</option></select></td></tr>";});$("in").innerHTML=h;
+document.querySelectorAll("#in select").forEach(function(s){s.value=P[+s.dataset.i][2]});
+function f(n){return "₹"+n.toLocaleString("en-IN",{maximumFractionDigits:2})}
+function calc(){document.querySelectorAll("#in [data-i]").forEach(function(e){P[+e.dataset.i][+e.dataset.f]=e.value});
+var rows=P.map(function(p,i){var pr=+p[0],q=+p[1],u=U[p[2]];return pr>0&&q>0?{i:i,per:pr/q*u[0],u:u}:null}).filter(Boolean);if(!rows.length){$("best").textContent="–";$("out").innerHTML="";return;}
+var type=rows[0].u[2],same=rows.filter(function(r){return r.u[2]===type}),b=same.reduce(function(a,r){return r.per<a.per?r:a});
+$("best").textContent="Pack "+(b.i+1)+" is the best value";$("bn").textContent=f(b.per)+" per "+b.u[1]+(same.length<rows.length?" (packs with a different unit type are not compared)":"");
+$("out").innerHTML=rows.map(function(r){var ok=r.u[2]===type;return "<tr"+(r===b?" class=best":"")+"><td>Pack "+(r.i+1)+"</td><td class=n>"+f(r.per)+" / "+r.u[1]+"</td><td class=n>"+(ok?(r===b?"best":"+"+((r.per/b.per-1)*100).toFixed(1)+"%"):"–")+"</td></tr>"}).join("");}
+document.addEventListener("input",calc);document.addEventListener("change",calc);calc();
+})();
+</script>
+</body>
+</html>
